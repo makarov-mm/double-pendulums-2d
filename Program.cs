@@ -515,7 +515,7 @@ void main(){
         Win.wglMakeCurrent(hdc, tmp);
 
         IntPtr proc = Win.wglGetProcAddress("wglCreateContextAttribsARB");
-        if (proc != IntPtr.Zero)
+        if (GL.IsValidProc(proc))
         {
             var create = Marshal.GetDelegateForFunctionPointer<GL.WglCreateContextAttribsARB>(proc);
             int[] attribs = { 0x2091, 3, 0x2092, 3, 0x9126, 0x0001, 0 };
@@ -638,11 +638,12 @@ internal static class GL
     public static GlCheckFramebufferStatusD glCheckFramebufferStatus;
     public static WglSwapIntervalEXTD wglSwapIntervalEXT;
 
+    internal static bool IsValidProc(IntPtr address) => address.ToInt64() is not (-1 or 0 or 1 or 2 or 3);
+
     static T Get<T>(string name) where T : Delegate
     {
         IntPtr p = Win.wglGetProcAddress(name);
-        long v = (long)p;
-        if (p == IntPtr.Zero || v == 1 || v == 2 || v == 3 || v == -1)
+        if (!IsValidProc(p))
             throw new Exception("Failed to load GL function: " + name);
         return Marshal.GetDelegateForFunctionPointer<T>(p);
     }
@@ -678,7 +679,7 @@ internal static class GL
         glCheckFramebufferStatus = Get<GlCheckFramebufferStatusD>("glCheckFramebufferStatus");
 
         IntPtr swap = Win.wglGetProcAddress("wglSwapIntervalEXT");
-        if (swap != IntPtr.Zero && (long)swap > 3)
+        if (IsValidProc(swap))
             wglSwapIntervalEXT = Marshal.GetDelegateForFunctionPointer<WglSwapIntervalEXTD>(swap);
     }
 }
